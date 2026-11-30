@@ -463,6 +463,8 @@ Antes de abrir el navegador, la suite comprueba que existan las variables y que 
 
 La suite hace cinco solicitudes de login. El límite es configurable mediante `AUTH_LOGIN_RATE_LIMIT_MAX` para desarrollo local, con valor predeterminado de 10 cada 15 minutos.
 
+Para jornadas de pruebas largas (E2E, UAT o carga) se pueden desactivar todos los límites de peticiones —el general de 100 solicitudes cada 15 minutos sobre `/api` y el de login— con `RATE_LIMIT_ENABLED=false` en el `.env` del backend o en las variables de entorno del servicio de QA. Si la variable no existe o tiene otro valor, los límites siguen activos. No la desactives en producción.
+
 Última ejecución formal local: **7/7 pruebas aprobadas** en Chrome. La primera corrida encontró dos problemas de configuración de la prueba (se esperaba el nombre completo aunque la UI muestra el primer nombre, y el límite local de login ya estaba consumido). Se corrigió la expectativa y se reinició la API local con `AUTH_LOGIN_RATE_LIMIT_MAX=50`; el valor predeterminado de la API sigue siendo 10.
 
 ### Suite formal de habitaciones y disponibilidad (Selenium + Jest)

@@ -32,6 +32,10 @@ if (!Number.isInteger(authLoginRateLimitMax) || authLoginRateLimitMax < 1) {
     throw new Error('AUTH_LOGIN_RATE_LIMIT_MAX debe ser un entero positivo')
 }
 
+// RATE_LIMIT_ENABLED=false desactiva los límites de peticiones (API y login).
+// Úsalo solo en ambientes de pruebas; si no se define, los límites siguen activos.
+const rateLimitEnabled = process.env.RATE_LIMIT_ENABLED !== 'false'
+
 module.exports = {
     NODE_ENV: nodeEnv,
     PORT: Number(process.env.PORT),
@@ -39,5 +43,6 @@ module.exports = {
     JWT_SECRET: process.env.JWT_SECRET,
     JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '1d',
     CORS_ORIGIN: process.env.CORS_ORIGIN,
-    AUTH_LOGIN_RATE_LIMIT_MAX: authLoginRateLimitMax
+    AUTH_LOGIN_RATE_LIMIT_MAX: authLoginRateLimitMax,
+    RATE_LIMIT_ENABLED: rateLimitEnabled
 };

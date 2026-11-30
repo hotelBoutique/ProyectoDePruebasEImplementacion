@@ -49,7 +49,10 @@ const loginLimiter = rateLimit({
     legacyHeaders: false
 });
 
-app.use('/api', apiLimiter);
+if (config.RATE_LIMIT_ENABLED) {
+    app.use('/api', apiLimiter);
+    app.use('/api/v1/auth/login', loginLimiter);
+}
 
 if (config.NODE_ENV !== 'test') {
     app.use(morgan('dev'));
@@ -62,7 +65,6 @@ app.get('/health', (req, res) => {
     });
 });
 
-app.use('/api/v1/auth/login', loginLimiter);
 app.use('/api/v1/auth', authRoutes);
 
 app.use('/api/v1/admin', adminRoutes);
