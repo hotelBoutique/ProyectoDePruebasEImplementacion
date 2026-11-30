@@ -12,7 +12,7 @@
     "test:unit:report": "jest --config jest.config.cjs --runInBand --coverage --coverageReporters=text --coverageReporters=lcov --json --outputFile=coverage/jest-unit-results.json",
     "test:unit:watch": "jest --config jest.config.cjs --watch",
     "test:e2e": "node tests/e2e/run.js",
-    "test:e2e:config": "node --test tests/e2e/runConfig.test.js",
+    "test:e2e:config": "node --test tests/e2e/runConfig.test.js tests/e2e/pageObjectModel.test.js",
     "test:e2e:login": "jest --config jest.e2e.config.cjs --runInBand tests/e2e/login.e2e.test.js",
     "test:e2e:rooms": "jest --config jest.e2e.config.cjs --runInBand tests/e2e/rooms-availability.e2e.test.js",
     "test:e2e:admin": "jest --config jest.e2e.config.cjs --runInBand tests/e2e/admin-management.e2e.test.js",
