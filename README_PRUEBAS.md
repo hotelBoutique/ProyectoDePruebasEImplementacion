@@ -634,6 +634,40 @@ Cada ejecución usa 3 intentos de login de la API (administrador, recepción y l
 
 La API de QA permite 100 solicitudes cada 15 minutos por dirección IP, y ese límite se comparte con cualquier otra persona que la use desde la misma red. Las cuatro suites formales juntas (`npm run test:e2e:suite`) pueden superarlo: si aparecen errores `429` o "La API respondió con estado 429", no es un fallo de la aplicación. Espera el reinicio del límite (la cabecera `ratelimit-reset` indica los segundos) y ejecuta las suites por separado: `test:e2e:admin`, `test:e2e:reception`, `test:e2e:rooms` y `test:e2e:login`.
 
+### Suite formal de creación de reservas (Selenium + Jest)
+
+`frontend/tests/e2e/reservation-creation.e2e.test.js` (HB-80) automatiza desde la interfaz la creación de una reserva, ingresando los datos requeridos y verificando el resultado. A diferencia del paso 1 del flujo de recepción, que reserva una noche para continuar con el check-in, esta suite se concentra solo en la creación: una estadía futura de 3 noches con tarifa negociada, cada dato requerido por separado y la verificación del resultado en cuatro lugares.
+
+Usa el Page Object `ReservationsPage` y una habitación propia, **E2E-C01** (Triple, $666.100), creada por API en `support/qaData.js`. El rango de precios 666.xxx no se cruza con el de las demás suites. Antes de empezar cancela las reservas pendientes de esa habitación y al terminar cancela la que creó, así que se puede repetir sin intervención.
+
+| Grupo | Caso | Qué verifica |
+|---|---|---|
+| 1. Fechas de la estadía | Check-in en el pasado | Muestra "La fecha de check-in no puede estar en el pasado." y no ofrece habitaciones |
+| | Check-out no posterior | Muestra "El check-out debe ser posterior al check-in." |
+| | Fechas válidas | Ofrece E2E-C01 con su tipo y su tarifa por noche |
+| 2. Datos requeridos del huésped | Tarifa propuesta | Al elegir la habitación aparece el formulario con la tarifa de la habitación |
+| | Formulario vacío | Pide los cuatro datos obligatorios |
+| | Falta un dato (4 casos) | Nombre, correo, teléfono o identificación: pide solo el que falta y no muestra comprobante |
+| | Datos inválidos (3 casos) | Correo sin dominio, teléfono de 6 dígitos e identificación de 3 caracteres |
+| | Tarifa negativa | Muestra el mensaje de tarifa |
+| | Nada se guardó | La API confirma que ningún intento inválido creó una reserva |
+| 3. Creación de la reserva | Confirmación | Aviso "La reservación se confirmó correctamente" y comprobante con huésped, habitación, fechas, 3 noches, tarifa negociada y total |
+| | Datos guardados | El detalle de la reserva en la API coincide con lo ingresado (huésped, fechas, noches, tarifa, total y estado `reservada`) |
+| | Disponibilidad | E2E-C01 deja de ofrecerse para las mismas fechas |
+| | Formulario | Queda listo para una nueva reserva |
+| 4. "Consultar reservaciones" | Fila de la reserva | Aparece con huésped, código, habitación, estadía, estado "Reservada" y total |
+| | Única pendiente | Es la única reserva pendiente de la habitación de prueba |
+
+`ReservationsPage` agrega para esta suite `isGuestFormDisplayed`, `hasReceipt`, `fillGuestField` y los métodos del listado (`waitForList`, `filterList`, `listRowsData`, `waitForListRow`). `fillGuest` reinicia cada campo antes de escribir, porque `clear()` de Selenium no actualiza el estado de React y un campo "vacío" seguiría con su valor anterior.
+
+```bash
+cd frontend
+npm run dev:e2e                  # en otra terminal
+npm run test:e2e:reservation
+```
+
+Usa 1 inicio de sesión de la API (recepción) y, solo la primera vez, 1 de administrador para crear la habitación. Última ejecución (30/11/2026, contra la API de QA): **20/20 pruebas aprobadas**, repetida dos veces seguidas.
+
 ### UAT local: Smoke y Sanity
 
 La UAT académica se ejecuta únicamente en el equipo local. Tiene una configuración distinta a las suites E2E anteriores: antes de probar, el preflight rechaza API/frontend fuera de `localhost` o loopback y MongoDB fuera de loopback o cuya base no termine en `_test`. No usa servicios desplegados.

@@ -333,3 +333,78 @@ export async function completeStayByApi(receptionToken, { room, product, guest, 
   });
   return { reservationId, total: stay.settlementEstimate.totalDue };
 }
+
+// ---------------------------------------------------------------------------
+// Datos de la suite de creación de reservas (reservation-creation, HB-80).
+// Usa su propia habitación con precio 666.xxx, distinto de las demás suites, y reserva en fechas
+// lejanas para no chocar con las ventanas de disponibilidad que verifican otras pruebas.
+
+export const CREATION_PRICE_RANGE = { min: 666000, max: 666999 };
+
+export const CREATION_ROOM = {
+  number: 'E2E-C01',
+  type: 'Triple',
+  capacity: 3,
+  price: 666100,
+  status: 'disponible',
+  description: 'Habitación de prueba E2E de creación de reservas',
+};
+
+// Datos únicos del huésped en cada corrida, para encontrar su reserva entre las demás de QA.
+export function creationGuest(runId = Date.now().toString(36)) {
+  return {
+    fullName: `Huésped E2E Creación ${runId}`,
+    email: `e2e.creacion.${runId}@example.test`,
+    phone: '3007654321',
+    identification: `E2E-C-${runId}`,
+  };
+}
+
+async function findCreationRoom(token) {
+  const query = new URLSearchParams({
+    minPrice: String(CREATION_PRICE_RANGE.min),
+    maxPrice: String(CREATION_PRICE_RANGE.max),
+  });
+  const data = await request('GET', `/rooms?${query}`, token);
+  return (data.data?.rooms || []).find((room) => room.number === CREATION_ROOM.number);
+}
+
+// Reservaciones de la habitación de prueba en un estado ('reservada', 'cancelada'...).
+export async function roomReservations(token, room, status = 'reservada') {
+  const query = new URLSearchParams({ roomId: room._id, status });
+  const data = await request('GET', `/reservations?${query}`, token);
+  return data.data?.reservations || [];
+}
+
+// Cancela las reservaciones pendientes de la habitación de prueba (las de esta corrida o de una anterior).
+export async function cancelCreationReservations(receptionToken, room) {
+  for (const reservation of await roomReservations(receptionToken, room, 'reservada')) {
+    await request('POST', `/reservations/${reservation._id}/cancel`, receptionToken, {
+      reason: 'Limpieza automática de la suite E2E de creación de reservas',
+    });
+  }
+}
+
+// Deja la habitación E2E-C01 creada, disponible, con su tarifa y sin reservaciones pendientes.
+// Es idempotente: solo crea o corrige lo que falte.
+export async function prepareReservationCreation(receptionToken) {
+  const admin = lazyAdminToken();
+  try {
+    let room = await findCreationRoom(receptionToken);
+    if (!room) {
+      await request('POST', '/rooms', await admin.get(), CREATION_ROOM);
+      room = await findCreationRoom(receptionToken);
+    } else if (room.status !== CREATION_ROOM.status || room.price !== CREATION_ROOM.price) {
+      await request('PATCH', `/rooms/${room._id}`, await admin.get(), {
+        status: CREATION_ROOM.status,
+        price: CREATION_ROOM.price,
+      });
+      room = await findCreationRoom(receptionToken);
+    }
+
+    await cancelCreationReservations(receptionToken, room);
+    return room;
+  } finally {
+    await admin.release();
+  }
+}

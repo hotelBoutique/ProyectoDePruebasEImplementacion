@@ -125,7 +125,7 @@ describe('UAT local sanity', () => {
     expect(availableRooms.some((text) => text.includes('Habitación E2E-201'))).toBe(true);
 
     await reservationsPage.selectRoom('E2E-201');
-    const rate = await driver.findElement(reservationsPage.nightlyRate).getAttribute('value');
+    const rate = await reservationsPage.nightlyRateValue();
     expect(rate).toBe(String(E2E_ROOMS.find((room) => room.number === 'E2E-201').price));
   });
 });

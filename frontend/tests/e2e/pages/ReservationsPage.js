@@ -22,6 +22,15 @@ export class ReservationsPage extends BasePage {
     this.receipt = By.css('.reservation-receipt');
     this.notice = By.css('.rooms-notice');
     this.inlineError = By.css('.reservation-inline-error');
+    // Listado "Consultar reservaciones"
+    this.listTitle = By.id('reservation-list-heading');
+    this.listFilters = {
+      roomId: By.id('reservation-filter-room'),
+      status: By.id('reservation-filter-status'),
+    };
+    this.applyFiltersButton = By.css('.reservation-filter-form button[type="submit"]');
+    this.resultCount = By.css('.reservation-result-count');
+    this.listRows = By.css('.reservations-table tbody tr');
   }
 
   async waitForPage() {
@@ -76,11 +85,20 @@ export class ReservationsPage extends BasePage {
     await this.selectRoom();
   }
 
+  // Escribe los datos del huésped. Un valor vacío deja el campo vacío, para probar datos faltantes.
   async fillGuest({ fullName, email, phone, identification }) {
-    await this.type(this.guestFields.fullName, fullName);
-    await this.type(this.guestFields.email, email);
-    await this.type(this.guestFields.phone, phone);
-    await this.type(this.guestFields.identification, identification);
+    await this.fillGuestField('fullName', fullName);
+    await this.fillGuestField('email', email);
+    await this.fillGuestField('phone', phone);
+    await this.fillGuestField('identification', identification);
+  }
+
+  // clear() de Selenium no avisa a React; por eso primero se vacía el campo con setValue
+  // (que dispara el evento que React escucha) y luego se escribe como lo haría un usuario.
+  async fillGuestField(field, value) {
+    const locator = this.guestFields[field];
+    await this.setValue(locator, '');
+    if (value) await this.type(locator, value);
   }
 
   async setNightlyRate(value) {
@@ -103,6 +121,63 @@ export class ReservationsPage extends BasePage {
   async nightlyRateValue() {
     const input = await this.visible(this.nightlyRate);
     return input.getAttribute('value');
+  }
+
+  // El formulario del huésped solo aparece después de elegir una habitación disponible.
+  async isGuestFormDisplayed() {
+    const fields = await this.driver.findElements(this.guestFields.fullName);
+    return fields.length > 0;
+  }
+
+  async hasReceipt() {
+    const receipts = await this.driver.findElements(this.receipt);
+    return receipts.length > 0;
+  }
+
+  // --- Listado "Consultar reservaciones" -----------------------------------
+
+  async waitForList(timeout = 30000) {
+    await this.visible(this.listTitle, timeout);
+    await this.waitFor(() => this.text(this.resultCount), (text) => !text.includes('Consultando'), 'El listado de reservaciones no terminó de cargar', timeout);
+  }
+
+  // Filtra el listado; los valores son los de las listas (id de habitación, estado en minúsculas).
+  async filterList({ roomId = '', status = '' } = {}) {
+    await this.setValue(this.listFilters.roomId, roomId);
+    await this.setValue(this.listFilters.status, status);
+    // La barra superior es fija: se centra el botón para que no quede debajo de ella.
+    const button = await this.visible(this.applyFiltersButton);
+    await this.driver.executeScript("arguments[0].scrollIntoView({ block: 'center' });", button);
+    await this.click(this.applyFiltersButton);
+    await this.waitForList();
+  }
+
+  // Filas del listado como { guest, code, room, stay, status, total }.
+  async listRowsData() {
+    const rows = await this.driver.findElements(this.listRows);
+    return Promise.all(rows.map(async (row) => {
+      const cell = async (label) => (await row.findElement(By.css(`td[data-label="${label}"]`)).getText()).trim();
+      const guestCell = await row.findElement(By.css('td[data-label="Huésped"]'));
+      return {
+        guest: (await guestCell.findElement(By.css('strong')).getText()).trim(),
+        code: (await guestCell.findElement(By.css('span')).getText()).trim(),
+        room: await cell('Habitación'),
+        stay: await cell('Estadía'),
+        status: await cell('Estado'),
+        total: await cell('Total'),
+      };
+    }));
+  }
+
+  // Espera a que el listado tenga la reservación del huésped indicado y devuelve su fila.
+  async waitForListRow(guestName, timeout = 30000) {
+    const rows = await this.waitFor(
+      () => this.listRowsData(),
+      (current) => current.some((row) => row.guest === guestName),
+      `La reservación de ${guestName} no apareció en el listado`,
+      timeout,
+    );
+    return rows.find((row) => row.guest === guestName);
   }
 
   async errorText(timeout = 10000) {
