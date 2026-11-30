@@ -416,6 +416,7 @@ Para las variables de las pruebas E2E y UAT, consulta `frontend/tests/e2e/e2e.en
 | CI | `http://localhost:3000`, dentro del runner | MongoDB efímero en Docker | Pruebas automáticas en cada push o PR a `main`. |
 | QA | `https://hotel-boutique-api-pruebas.onrender.com` | `proyectoSemestre_pruebas` (aislada) | Postman, Selenium y UAT. |
 | Producción | `https://hotel-boutique-api.onrender.com` | Base de producción | Operación real. **Nunca se prueba contra producción.** |
+| Frontend publicado | `https://hotel-boutique-b61q.onrender.com` | — | Interfaz web en Render. |
 
 **Despliegue en Render**
 

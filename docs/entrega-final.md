@@ -6,11 +6,12 @@
 
 **Equipo**
 
-| Integrante | Rol en el proyecto |
-|---|---|
-| _(completar)_ | |
-| _(completar)_ | |
-| _(completar)_ | |
+- Manuel Zuñiga
+- Dayra Quenguan
+- Edwin Bolaños
+- Paula Ayala
+
+**Sistema publicado:** [hotel-boutique-b61q.onrender.com](https://hotel-boutique-b61q.onrender.com)
 
 ---
 
@@ -69,7 +70,7 @@ Verificación del 30/11/2026. El detalle está en [evidencias.md](evidencias.md)
 |---|---|---|
 | API de QA | https://hotel-boutique-api-pruebas.onrender.com (`/health` para comprobar) | Pruebas y demostración. Base aislada `proyectoSemestre_pruebas`. |
 | API de producción | https://hotel-boutique-api.onrender.com | Operación. No se usa para pruebas. |
-| Frontend | _(completar con la URL publicada)_ | Interfaz web. |
+| Frontend | https://hotel-boutique-b61q.onrender.com | Interfaz web publicada. |
 
 **Cuentas de demostración:** usa las cuentas de QA que aparecen en el README principal (sección *API de pruebas desplegada*). Solo existen en la base de pruebas. No compartas credenciales de producción en documentos de entrega.
 
