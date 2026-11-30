@@ -71,6 +71,7 @@ ProyectoDePruebasEImplementacion/
 │   │   ├── unit/
 │   │   └── e2e/
 │   └── package.json
+├── docs/                 # Manual de usuario, documentación técnica, evidencias y entrega
 ├── performance/
 ├── repository_Sources/
 ├── README_PRUEBAS.md
@@ -194,6 +195,10 @@ El workflow [ci.yml](.github/workflows/ci.yml) levanta MongoDB como replica set,
 
 ## Documentación relacionada
 
+- [Entrega final](docs/entrega-final.md)
+- [Manual de usuario](docs/manual-usuario.md)
+- [Documentación técnica](docs/documentacion-tecnica.md)
+- [Evidencias de pruebas](docs/evidencias.md)
 - [Guía general de pruebas](README_PRUEBAS.md)
 - [Documentación del backend](backend/README.md)
 - [Documentación del frontend](frontend/README.md)
