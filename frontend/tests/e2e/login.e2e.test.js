@@ -37,6 +37,52 @@ beforeEach(async () => {
   await loginPage.openClean(TEST_APP_URL);
 });
 
+describe('Pantalla de inicio de sesión', () => {
+  test('presenta los campos, sus etiquetas y el botón de acceso habilitado', async () => {
+    expect(await loginPage.isDisplayed()).toBe(true);
+    expect(await loginPage.titleText()).toBe('Tu operación, bajo control.');
+    expect(await loginPage.fieldLabels()).toEqual({ email: 'Correo electrónico', password: 'Contraseña' });
+    expect(await loginPage.formState()).toEqual({
+      emailDisplayed: true,
+      passwordDisplayed: true,
+      submitDisplayed: true,
+      toggleDisplayed: true,
+      emailEnabled: true,
+      passwordEnabled: true,
+      submitEnabled: true,
+      submitText: 'Iniciar sesión →',
+    });
+    expect(await loginPage.hasFeedback()).toBe(false);
+  });
+
+  test('los campos son obligatorios y el correo se valida como correo', async () => {
+    expect(await loginPage.fieldAttributes('email')).toEqual({
+      type: 'email', required: true, autocomplete: 'username', placeholder: 'usuario@hotel.com',
+    });
+    expect(await loginPage.fieldAttributes('password')).toEqual({
+      type: 'password', required: true, autocomplete: 'current-password', placeholder: 'Ingresa tu contraseña',
+    });
+  });
+
+  test('muestra y oculta la contraseña sin enviar el formulario', async () => {
+    await loginPage.typePassword('Clave-Visible-123');
+    expect(await loginPage.passwordVisibility()).toEqual({
+      inputType: 'password', toggleText: 'Mostrar', toggleLabel: 'Mostrar contraseña', pressed: 'false',
+    });
+
+    await loginPage.togglePasswordVisibility();
+    expect(await loginPage.passwordVisibility()).toEqual({
+      inputType: 'text', toggleText: 'Ocultar', toggleLabel: 'Ocultar contraseña', pressed: 'true',
+    });
+    expect(await loginPage.fieldValue('password')).toBe('Clave-Visible-123');
+
+    await loginPage.togglePasswordVisibility();
+    expect((await loginPage.passwordVisibility()).inputType).toBe('password');
+    expect(await loginPage.hasFeedback()).toBe(false);
+    expect(await loginPage.sessionToken()).toBeNull();
+  });
+});
+
 describe('Inicio de sesión con credenciales válidas', () => {
   test('el administrador accede a su panel y se guarda la sesión', async () => {
     await loginPage.login(TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD);
@@ -86,7 +132,9 @@ describe('Inicio de sesión con credenciales inválidas', () => {
     expect(await dashboard.isDisplayed()).toBe(false);
 
     await loginPage.waitUntilEnabled();
-    expect(await driver.findElement(loginPage.email).getAttribute('value')).toBe(TEST_ADMIN_EMAIL);
+    expect(await loginPage.fieldValue('email')).toBe(TEST_ADMIN_EMAIL);
+    expect(await loginPage.fieldValue('password')).toBe('');
+    expect((await loginPage.formState()).submitText).toBe('Iniciar sesión →');
   });
 
   test('rechaza un correo que no está registrado con el mismo mensaje', async () => {
@@ -100,18 +148,34 @@ describe('Inicio de sesión con credenciales inválidas', () => {
 
 describe('Validaciones del formulario antes de llamar a la API', () => {
   test('no envía el formulario con los campos vacíos', async () => {
-    await loginPage.click(loginPage.submit);
+    await loginPage.submitForm();
 
     expect(await loginPage.validity('email')).toMatchObject({ valid: false, valueMissing: true });
     expect(await loginPage.validity('password')).toMatchObject({ valid: false, valueMissing: true });
+    expect(await loginPage.invalidFields()).toEqual(['email', 'password']);
+    // El texto depende del idioma del navegador; basta con que exista un mensaje.
+    expect(await loginPage.validationMessage('email')).not.toBe('');
+    expect(await loginPage.validationMessage('password')).not.toBe('');
     expect(await loginPage.hasFeedback()).toBe(false);
     expect(await loginPage.isDisplayed()).toBe(true);
+  });
+
+  test('no envía el formulario si solo falta la contraseña', async () => {
+    await loginPage.typeEmail(TEST_ADMIN_EMAIL);
+    await loginPage.submitForm();
+
+    expect(await loginPage.invalidFields()).toEqual(['password']);
+    expect(await loginPage.validationMessage('password')).not.toBe('');
+    expect(await loginPage.hasFeedback()).toBe(false);
+    expect(await loginPage.sessionToken()).toBeNull();
   });
 
   test('no envía el formulario con un correo sin formato válido', async () => {
     await loginPage.login('correo-sin-arroba', 'Cualquier-Clave-123');
 
     expect(await loginPage.validity('email')).toMatchObject({ valid: false, typeMismatch: true });
+    expect(await loginPage.invalidFields()).toEqual(['email']);
+    expect(await loginPage.validationMessage('email')).not.toBe('');
     expect(await loginPage.hasFeedback()).toBe(false);
     expect(await dashboard.isDisplayed()).toBe(false);
   });

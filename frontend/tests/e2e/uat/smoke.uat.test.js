@@ -35,8 +35,11 @@ describe('UAT local smoke', () => {
     await login.open(TEST_APP_URL);
 
     expect(await login.isDisplayed()).toBe(true);
-    expect(await driver.findElement(login.email).isDisplayed()).toBe(true);
-    expect(await driver.findElement(login.password).isDisplayed()).toBe(true);
-    expect(await driver.findElement(login.submit).isDisplayed()).toBe(true);
+    expect(await login.formState()).toMatchObject({
+      emailDisplayed: true,
+      passwordDisplayed: true,
+      submitDisplayed: true,
+      submitEnabled: true,
+    });
   });
 });

@@ -421,15 +421,32 @@ El runner manual crea un JSON en `frontend/reports/e2e/` para cada ejecución y 
 
 | Grupo | Caso | Qué verifica |
 |---|---|---|
+| Pantalla de inicio de sesión | Campos y botón | Título, etiquetas "Correo electrónico" y "Contraseña", campos y botón "Iniciar sesión →" visibles y habilitados, sin mensajes |
+| | Atributos de validación | Correo con `type="email"` y `required`; contraseña con `type="password"` y `required`, con su `autocomplete` y `placeholder` |
+| | Mostrar u ocultar contraseña | El botón cambia el campo entre `password` y `text`, actualiza su texto, `aria-label` y `aria-pressed`, y no envía el formulario |
 | Credenciales válidas | Administrador | Abre el panel, muestra `ROL: ADMIN` y el saludo, y guarda el token de sesión |
 | | Recepcionista | Abre el panel con `ROL: RECEPCIONISTA` y el saludo |
 | | Cerrar sesión | Vuelve al login con "Sesión cerrada correctamente.", borra el token y el servidor lo revoca (`/auth/me` responde 401) |
-| Credenciales inválidas | Contraseña incorrecta | Muestra "Correo o contraseña incorrectos" en tono de error, no abre el panel, no guarda token y conserva el correo para reintentar |
+| Credenciales inválidas | Contraseña incorrecta | Muestra "Correo o contraseña incorrectos" en tono de error, no abre el panel, no guarda token, conserva el correo y limpia la contraseña para reintentar |
 | | Correo no registrado | Muestra el mismo mensaje, sin revelar si el correo existe |
-| Validación del formulario | Campos vacíos | El navegador bloquea el envío (`required`) y no aparece ningún mensaje de la API |
-| | Correo sin formato | El navegador bloquea el envío (`type="email"`) |
+| Validación del formulario | Campos vacíos | El navegador marca los dos campos como inválidos (`required`), muestra su mensaje de validación y no aparece ningún mensaje de la API |
+| | Falta la contraseña | Solo la contraseña queda inválida y no se envía el formulario |
+| | Correo sin formato | El navegador marca solo el correo como inválido (`type="email"`) y bloquea el envío |
 
-Localizadores: por ID (`admin-email`, `admin-password`, `dashboard-title`), por CSS (`.auth-submit`, `.auth-feedback .feedback-message`, `.sidebar-role`, `.dashboard-layout`) y por XPath (botón "Cerrar sesión" y formulario de acceso).
+Localizadores: por ID (`admin-email`, `admin-password`, `login-title`, `dashboard-title`), por CSS (`.auth-submit`, `.password-toggle`, `.auth-feedback .feedback-message`, `label[for=...]`, `.sidebar-role`, `.dashboard-layout`) y por XPath (botón "Cerrar sesión" y formulario de acceso).
+
+#### Page Object `LoginPage`
+
+`frontend/tests/e2e/pages/LoginPage.js` centraliza todas las interacciones con la pantalla de acceso. Las suites no usan localizadores ni el driver directamente.
+
+| Tipo | Elementos y métodos |
+|---|---|
+| Localizadores | Campos `email` y `password` (también agrupados en `fields`), etiquetas `labels`, botón de acceso `submit`, botón `passwordToggle`, título `title`, formulario `heading`, mensajes `feedback` y `feedbackMessage` |
+| Navegación | `open`, `openClean` (sin sesión), `openWithSession` (con token obtenido por API) |
+| Acciones | `typeEmail`, `typePassword`, `submitForm`, `login`, `togglePasswordVisibility`, `waitUntilEnabled` |
+| Lectura del formulario | `isDisplayed`, `titleText`, `formState`, `fieldLabels`, `fieldAttributes`, `fieldValue`, `passwordVisibility` |
+| Validación del navegador | `validity`, `validationMessage`, `invalidFields` |
+| Mensajes de la aplicación | `waitForFeedback`, `feedbackTone`, `hasFeedback`, `sessionToken` |
 
 #### Configuración local segura
 
@@ -465,7 +482,9 @@ La suite hace cinco solicitudes de login. El límite es configurable mediante `A
 
 Para jornadas de pruebas largas (E2E, UAT o carga) se pueden desactivar todos los límites de peticiones —el general de 100 solicitudes cada 15 minutos sobre `/api` y el de login— con `RATE_LIMIT_ENABLED=false` en el `.env` del backend o en las variables de entorno del servicio de QA. Si la variable no existe o tiene otro valor, los límites siguen activos. No la desactives en producción.
 
-Última ejecución formal local: **7/7 pruebas aprobadas** en Chrome. La primera corrida encontró dos problemas de configuración de la prueba (se esperaba el nombre completo aunque la UI muestra el primer nombre, y el límite local de login ya estaba consumido). Se corrigió la expectativa y se reinició la API local con `AUTH_LOGIN_RATE_LIMIT_MAX=50`; el valor predeterminado de la API sigue siendo 10.
+Última ejecución (30/11/2026, HB-75, contra la API de QA): **11/11 pruebas aprobadas** en Chrome.
+
+Ejecución anterior: **7/7 pruebas aprobadas** en Chrome. La primera corrida encontró dos problemas de configuración de la prueba (se esperaba el nombre completo aunque la UI muestra el primer nombre, y el límite local de login ya estaba consumido). Se corrigió la expectativa y se reinició la API local con `AUTH_LOGIN_RATE_LIMIT_MAX=50`; el valor predeterminado de la API sigue siendo 10.
 
 ### Suite formal de habitaciones y disponibilidad (Selenium + Jest)
 
