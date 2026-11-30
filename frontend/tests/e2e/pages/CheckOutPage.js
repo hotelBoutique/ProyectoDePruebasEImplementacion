@@ -84,7 +84,7 @@ export class CheckOutPage extends BasePage {
 
   async removeCharge(index = 0) {
     const rows = await this.driver.findElements(this.chargeRows);
-    await rows[index].findElement(By.css('button.checkout-remove-charge')).click();
+    await this.clickElement(rows[index].findElement(By.css('button.checkout-remove-charge')));
   }
 
   async selectPaymentMethod(method) {

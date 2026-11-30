@@ -56,7 +56,7 @@ export class CheckInPage extends BasePage {
     const card = await this.waitForReservation(guestName);
     const button = await card.findElement(By.css('.check-in-card-footer button.button-primary'));
     await this.driver.wait(until.elementIsEnabled(button), 10000);
-    await button.click();
+    await this.clickElement(button);
   }
 
   async waitUntilReservationLeaves(guestName, timeout = 30000) {

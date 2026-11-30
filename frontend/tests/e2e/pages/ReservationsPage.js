@@ -70,7 +70,7 @@ export class ReservationsPage extends BasePage {
       const target = roomNumber == null ? 'No hay habitaciones disponibles para seleccionar' : `No se encontró la habitación ${roomNumber}`;
       throw new Error(target);
     }
-    await option.click();
+    await this.clickElement(option);
   }
 
   async findRoomOption(options, roomNumber) {

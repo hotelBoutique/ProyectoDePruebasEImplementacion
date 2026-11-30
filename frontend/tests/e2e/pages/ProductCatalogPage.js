@@ -85,13 +85,13 @@ export class ProductCatalogPage extends BasePage {
 
   async editProduct(name) {
     const row = await this.visible(this.row(name));
-    await row.findElement(By.css('button.receptionist-edit-action')).click();
+    await this.clickElement(row.findElement(By.css('button.receptionist-edit-action')));
   }
 
   // Botón Desactivar/Activar de la fila.
   async toggleProduct(name) {
     const row = await this.visible(this.row(name));
     const buttons = await row.findElements(By.css('button.receptionist-status-action'));
-    await buttons[buttons.length - 1].click();
+    await this.clickElement(buttons[buttons.length - 1]);
   }
 }

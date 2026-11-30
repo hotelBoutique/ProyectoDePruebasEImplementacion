@@ -47,7 +47,7 @@ export class RoomsPage extends BasePage {
 
   async clearFilters() {
     const buttons = await this.driver.findElements(this.clearButton);
-    if (buttons.length && await buttons[0].isEnabled()) await buttons[0].click();
+    if (buttons.length && await buttons[0].isEnabled()) await this.clickElement(buttons[0]);
   }
 
   async isLoading() {
@@ -133,12 +133,12 @@ export class RoomsPage extends BasePage {
 
   async editRoom(number) {
     const row = await this.waitForRoom(number);
-    await row.findElement(By.css('button.receptionist-edit-action')).click();
+    await this.clickElement(row.findElement(By.css('button.receptionist-edit-action')));
   }
 
   async deactivateRoom(number) {
     const row = await this.waitForRoom(number);
-    await row.findElement(By.css('button.receptionist-deactivate-action')).click();
+    await this.clickElement(row.findElement(By.css('button.receptionist-deactivate-action')));
   }
 
   async canDeactivate(number) {

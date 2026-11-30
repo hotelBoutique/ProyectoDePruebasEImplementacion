@@ -1,4 +1,4 @@
-import { Builder, By, until } from 'selenium-webdriver';
+import { Builder, By, Key, until } from 'selenium-webdriver';
 
 export class BasePage {
   constructor(driver) {
@@ -22,14 +22,32 @@ export class BasePage {
   async click(locator, timeout = 10000) {
     const element = await this.visible(locator, timeout);
     await this.driver.wait(until.elementIsEnabled(element), timeout);
+    await this.clickElement(element);
+  }
+
+  // Centra el elemento antes de hacer clic: si Selenium lo desplaza al borde superior,
+  // la barra fija del panel (.dashboard-topbar, position: sticky) lo tapa y el clic falla.
+  async clickElement(elementOrPromise) {
+    const element = await elementOrPromise;
+    await this.driver.executeScript(
+      "arguments[0].scrollIntoView({ block: 'center', inline: 'nearest' });",
+      element,
+    );
     await element.click();
   }
 
   async type(locator, value, timeout = 10000) {
     const element = await this.visible(locator, timeout);
     await this.driver.wait(until.elementIsVisible(element), timeout);
+    // element.clear() no siempre actualiza el estado de un input controlado por React: React puede
+    // restaurar el valor anterior y el texto nuevo quedaría pegado detrás. Seleccionar todo y borrar
+    // con el teclado dispara los eventos que React escucha.
     await element.clear();
+    await element.sendKeys(Key.chord(Key.CONTROL, 'a'), Key.BACK_SPACE);
     await element.sendKeys(value);
+    if ((await element.getAttribute('value')) !== String(value)) {
+      await this.setElementValue(element, value);
+    }
   }
 
   // Asigna el valor de un input, select o textarea controlado por React y dispara el evento que React escucha.
@@ -86,8 +104,10 @@ export class BasePage {
 export async function createBrowser() {
   const chrome = await import('selenium-webdriver/chrome.js');
   const options = new chrome.Options();
+  // Mismo tamaño con y sin ventana visible, para que el diseño (y el resultado) no cambie.
+  options.addArguments('--window-size=1440,1000');
   if (process.env.SELENIUM_HEADLESS !== 'false') {
-    options.addArguments('--headless=new', '--window-size=1440,1000');
+    options.addArguments('--headless=new');
   }
   options.addArguments('--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage');
   return new Builder().forBrowser('chrome').setChromeOptions(options).build();

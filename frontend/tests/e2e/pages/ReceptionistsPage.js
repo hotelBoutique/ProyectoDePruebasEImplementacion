@@ -76,7 +76,7 @@ export class ReceptionistsPage extends BasePage {
 
   async editUser(email) {
     const row = await this.visible(this.row(email));
-    await row.findElement(By.css('button.receptionist-edit-action')).click();
+    await this.clickElement(row.findElement(By.css('button.receptionist-edit-action')));
     await this.visible(this.edit.name);
   }
 
@@ -90,6 +90,6 @@ export class ReceptionistsPage extends BasePage {
     const buttons = await row.findElements(By.css('button.receptionist-status-action'));
     const button = buttons[buttons.length - 1];
     await this.driver.wait(until.elementIsEnabled(button), 10000);
-    await button.click();
+    await this.clickElement(button);
   }
 }
